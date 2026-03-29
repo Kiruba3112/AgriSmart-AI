@@ -1,24 +1,37 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { Droplets, Mail, Lock, Loader2, ArrowRight, User, Leaf, ShieldCheck, ArrowLeft } from 'lucide-react'
+import { Mail, Lock, Loader2, ArrowRight, User, Leaf, ShieldCheck, ArrowLeft, Info } from 'lucide-react'
 import { useAuthStore } from '../store/useAuthStore'
 
 const Signup: React.FC = () => {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [name, setName] = useState('')
-  const { login, isLoading, error, setError } = useAuthStore()
+  const [localError, setLocalError] = useState<string | null>(null)
+  const [isLoading, setIsLoading] = useState(false)
+  const { login, setError } = useAuthStore()
   const navigate = useNavigate()
+
+  useEffect(() => {
+    setError(null)
+  }, [])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    setLocalError(null)
     if (!email || !password || !name) {
-      setError('Please fill in all fields')
+      setLocalError('Please fill in all fields')
       return
     }
-    await login(email)
-    navigate('/dashboard')
+    if (password.length < 6) {
+      setLocalError('Password must be at least 6 characters')
+      return
+    }
+    // In mock mode: signup is not supported for new users via this form.
+    // New users are created by Admin in Settings → User Management.
+    setLocalError('Self-registration is disabled. Contact your Farm Administrator to create an account.')
+    setIsLoading(false)
   }
 
   return (
@@ -44,14 +57,23 @@ const Signup: React.FC = () => {
           <p className="text-slate-500 mt-2 text-center text-sm font-medium">Start your smart farming journey today</p>
         </div>
 
-        {error && (
-          <motion.div 
-            initial={{ opacity: 0, y: -10 }} 
+        {/* Info Banner */}
+        <div className="mb-6 p-4 bg-blue-50 border border-blue-100 rounded-2xl flex items-start gap-3">
+          <Info className="h-4 w-4 text-blue-500 mt-0.5 flex-shrink-0" />
+          <p className="text-xs font-bold text-blue-700 leading-relaxed">
+            In this platform, new accounts are created by a Farm Administrator.
+            Use the <Link to="/login" className="underline text-blue-800">Login page</Link> or contact your admin.
+          </p>
+        </div>
+
+        {localError && (
+          <motion.div
+            initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             className="mb-8 p-4 bg-red-50 border border-red-100 text-red-600 rounded-2xl text-xs font-bold flex items-center gap-3"
           >
             <ShieldCheck className="h-4 w-4" />
-            {error}
+            {localError}
           </motion.div>
         )}
 
@@ -60,8 +82,8 @@ const Signup: React.FC = () => {
             <label className="text-xs font-extrabold text-slate-400 uppercase tracking-widest ml-1">Full Name</label>
             <div className="relative group">
               <User className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400 group-focus-within:text-emerald-600 transition-colors" />
-              <input 
-                type="text" 
+              <input
+                type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="John Doe"
@@ -74,8 +96,8 @@ const Signup: React.FC = () => {
             <label className="text-xs font-extrabold text-slate-400 uppercase tracking-widest ml-1">Email Address</label>
             <div className="relative group">
               <Mail className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400 group-focus-within:text-emerald-600 transition-colors" />
-              <input 
-                type="email" 
+              <input
+                type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="name@company.com"
@@ -88,7 +110,7 @@ const Signup: React.FC = () => {
             <label className="text-xs font-extrabold text-slate-400 uppercase tracking-widest ml-1">Password</label>
             <div className="relative group">
               <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400 group-focus-within:text-emerald-600 transition-colors" />
-              <input 
+              <input
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -98,14 +120,14 @@ const Signup: React.FC = () => {
             </div>
           </div>
 
-          <button 
-            type="submit" 
+          <button
+            type="submit"
             disabled={isLoading}
             className="w-full py-4 bg-emerald-600 text-white rounded-xl font-bold flex items-center justify-center gap-3 shadow-lg shadow-emerald-700/20 hover:bg-emerald-700 transition-all active:scale-95 disabled:opacity-70 group mt-4"
           >
             {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : (
               <>
-                Create Account
+                Request Access
                 <ArrowRight className="h-5 w-5 group-hover:translate-x-1 transition-transform" />
               </>
             )}

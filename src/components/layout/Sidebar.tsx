@@ -15,28 +15,39 @@ import {
   FileText,
   AlertTriangle,
   ChevronRight,
-  Leaf
+  Leaf,
+  ShieldCheck,
+  User,
+  MessageSquare
 } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useAuthStore } from '../../store/useAuthStore'
 
 const Sidebar: React.FC = () => {
   const location = useLocation()
-  const logout = useAuthStore(state => state.logout)
+  const { logout, user } = useAuthStore()
   const [isExpanded, setIsExpanded] = useState(false)
 
-  const menuItems = [
-    { name: 'Dashboard', icon: LayoutDashboard, path: '/dashboard' },
-    { name: 'Smart Irrigation', icon: Droplets, path: '/irrigation' },
-    { name: 'Water Quality', icon: Database, path: '/quality' },
-    { name: 'Fertigation', icon: Zap, path: '/fertigation' },
-    { name: 'AI Insights', icon: Brain, path: '/ai' },
-    { name: 'Farm Zones', icon: Layers, path: '/zones' },
-    { name: 'Analytics', icon: BarChart3, path: '/analytics' },
-    { name: 'Reports', icon: FileText, path: '/reports' },
-    { name: 'Alerts', icon: AlertTriangle, path: '/alerts' },
-    { name: 'Settings', icon: Settings, path: '/settings' },
+  const isAdmin = user?.role === 'admin'
+
+  // Role-gated menu items
+  const allMenuItems = [
+    { name: 'Dashboard',       icon: LayoutDashboard, path: '/dashboard',  roles: ['admin', 'user'] },
+    { name: 'Smart Irrigation',icon: Droplets,         path: '/irrigation', roles: ['admin', 'user'] },
+    { name: 'Water Quality',   icon: Database,         path: '/quality',    roles: ['admin', 'user'] },
+    { name: 'Fertigation',     icon: Zap,              path: '/fertigation',roles: ['admin', 'user'] },
+    { name: 'AI Insights',     icon: Brain,            path: '/ai',         roles: ['admin', 'user'] },
+    { name: 'Farm Zones',      icon: Layers,           path: '/zones',      roles: ['admin', 'user'] },
+    { name: 'Analytics',       icon: BarChart3,        path: '/analytics',  roles: ['admin'] },
+    { name: 'Reports',         icon: FileText,         path: '/reports',    roles: ['admin'] },
+    { name: 'Requests',        icon: MessageSquare,    path: '/requests',   roles: ['admin', 'user'] },
+    { name: 'Alerts',          icon: AlertTriangle,    path: '/alerts',     roles: ['admin', 'user'] },
+    { name: 'Settings',        icon: Settings,         path: '/settings',   roles: ['admin'] },
   ]
+
+  const menuItems = allMenuItems.filter(item =>
+    user?.role && item.roles.includes(user.role)
+  )
 
   return (
     <motion.aside 
@@ -101,6 +112,28 @@ const Sidebar: React.FC = () => {
 
       {/* System Status / Logout Section */}
       <div className="p-7 border-t border-slate-100 bg-slate-50/50 min-w-[320px]">
+        {/* Role Badge */}
+        <AnimatePresence>
+          {isExpanded && (
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 10 }}
+              className="mb-5 flex items-center gap-3 px-4 py-3 rounded-2xl border border-slate-100 bg-white"
+            >
+              <div className={`p-2 rounded-xl flex-shrink-0 ${isAdmin ? 'bg-emerald-100 text-emerald-700' : 'bg-blue-100 text-blue-700'}`}>
+                {isAdmin ? <ShieldCheck className="h-4 w-4" /> : <User className="h-4 w-4" />}
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs font-black text-slate-900 truncate">{user?.name}</p>
+                <p className={`text-[10px] font-black uppercase tracking-widest mt-0.5 ${isAdmin ? 'text-emerald-600' : 'text-blue-600'}`}>
+                  {isAdmin ? 'Farm Administrator' : 'Field Worker'}
+                </p>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
         <div className={`bg-emerald-600 rounded-[28px] overflow-hidden transition-all duration-300 relative group shadow-lg shadow-emerald-700/20 cursor-default ${isExpanded ? 'p-6 mb-6' : 'h-0 opacity-0 mb-0'}`}>
            <div className="absolute top-0 right-0 p-1 opacity-10 group-hover:scale-150 group-hover:rotate-12 transition-transform duration-700">
               <Sprout className="h-12 w-12 text-white" />
